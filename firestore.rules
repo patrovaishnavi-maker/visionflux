@@ -1,0 +1,181 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All user-generated content is private and can only be accessed by its creator. A separate, top-level collection contains public data that is readable by anyone.
+ *
+ * Data Structure: The data is organized into two primary structures:
+ * 1. A `/users/{userId}` tree, which contains a user's profile document and all their private subcollections (`reflections`, `study_plans`, `ai_responses`, `search_history`).
+ * 2. A top-level `/career_roadmaps` collection, which stores globally accessible, read-only content.
+ *
+ * Key Security Decisions:
+ * - User Privacy: Listing the top-level `/users` collection is disallowed to prevent enumerating all users of the application.
+ * - Strict Ownership: A user can only read or write documents within their own `/users/{userId}` data tree. Cross-user access is explicitly denied.
+ * - Public Content: The `/career_roadmaps` collection is publicly readable by all clients, including unauthenticated ones, to support general browsing. Writes to this collection are disabled for clients to ensure data integrity, assuming it's managed by an admin process.
+ * - Denormalization for Authorization: User-specific subcollections (e.g., reflections) contain a `userId` field. This is used on creation and updates to ensure relational integrity between the document and its path without requiring costly `get()` calls.
+ * - Structural Segregation: Private user data (reflections, study plans) is stored in user-specific subcollections, while public data (career roadmaps) is stored in a separate top-level collection. This separation simplifies security rules and makes list operations safe and performant.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------
+    // Helper Functions
+    // ---------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the core of the user-ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies that a document exists before an update or delete operation.
+     * Prevents operations on non-existent documents.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Combines owner and existence checks for update/delete operations.
+     */
+    function isExistingDocOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * Validates that the `id` field within a new User document matches the document's ID in the path.
+     * Enforces relational integrity on creation.
+     */
+    function hasValidUserCreateData(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * Ensures the `id` field of a User document cannot be changed after creation.
+     * Protects the integrity of the user's primary identifier.
+     */
+    function hasValidUserUpdateData() {
+      return request.resource.data.id == resource.data.id;
+    }
+    
+    /**
+     * Validates that the `userId` field within a new subcollection document
+     * matches the `userId` from the path.
+     */
+    function hasValidSubcollectionCreateData(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * Ensures the `userId` field of a subcollection document is immutable.
+     */
+    function hasValidSubcollectionUpdateData() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+
+    // ---------------------------
+    // Collection Rules
+    // ---------------------------
+
+    /**
+     * @description Manages user profile documents.
+     * @path /users/{userId}
+     * @allow (create) A new user can create their own profile document if their auth UID matches the document ID.
+     * @allow (get, update, delete) An authenticated user can read, update, or delete their own profile.
+     * @deny (list) No user can list all user profiles in the database.
+     * @deny (get) An authenticated user cannot read another user's profile.
+     * @principle Restricts access to a user's own data tree and enforces relational integrity.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && hasValidUserCreateData(userId);
+      allow update: if isExistingDocOwner(userId) && hasValidUserUpdateData();
+      allow delete: if isExistingDocOwner(userId);
+      
+      /**
+       * @description Manages a user's private self-reflection entries.
+       * @path /users/{userId}/reflections/{reflectionId}
+       * @allow (create, get, list, update, delete) An authenticated user can manage their own reflections.
+       * @deny (any) A user cannot access reflections belonging to another user.
+       * @principle Enforces document ownership for all operations within a user's private subcollection.
+       */
+      match /reflections/{reflectionId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidSubcollectionCreateData(userId);
+        allow update: if isExistingDocOwner(userId) && hasValidSubcollectionUpdateData();
+        allow delete: if isExistingDocOwner(userId);
+      }
+
+      /**
+       * @description Manages a user's private study plans.
+       * @path /users/{userId}/study_plans/{studyPlanId}
+       * @allow (create, get, list, update, delete) An authenticated user can manage their own study plans.
+       * @deny (any) A user cannot access study plans belonging to another user.
+       * @principle Enforces document ownership for all operations within a user's private subcollection.
+       */
+      match /study_plans/{studyPlanId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidSubcollectionCreateData(userId);
+        allow update: if isExistingDocOwner(userId) && hasValidSubcollectionUpdateData();
+        allow delete: if isExistingDocOwner(userId);
+      }
+      
+      /**
+       * @description Manages a user's private search history from the AI life coach.
+       * @path /users/{userId}/search_history/{searchHistoryId}
+       * @allow (create, get, list, update, delete) An authenticated user can manage their own search history.
+       * @deny (any) A user cannot access another user's search history.
+       * @principle Enforces document ownership for all operations within a user's private subcollection.
+       */
+      match /search_history/{searchHistoryId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidSubcollectionCreateData(userId);
+        allow update: if isExistingDocOwner(userId) && hasValidSubcollectionUpdateData();
+        allow delete: if isExistingDocOwner(userId);
+      }
+
+      /**
+       * @description Manages a user's private history of AI responses.
+       * @path /users/{userId}/ai_responses/{aiResponseId}
+       * @allow (create, get, list, update, delete) An authenticated user can manage their own AI responses.
+       * @deny (any) A user cannot access AI responses belonging to another user.
+       * @principle Enforces document ownership for all operations within a user's private subcollection.
+       */
+      match /ai_responses/{aiResponseId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidSubcollectionCreateData(userId);
+        allow update: if isExistingDocOwner(userId) && hasValidSubcollectionUpdateData();
+        allow delete: if isExistingDocOwner(userId);
+      }
+    }
+
+    /**
+     * @description Manages public, read-only career roadmap information.
+     * @path /career_roadmaps/{careerRoadmapId}
+     * @allow (get, list) Any client, authenticated or not, can read career roadmaps.
+     * @deny (create, update, delete) No client can write to this collection. Data is assumed to be managed by an admin.
+     * @principle Provides public read access to global data while protecting it from client-side modification.
+     */
+    match /career_roadmaps/{careerRoadmapId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

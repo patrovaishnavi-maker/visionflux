@@ -1,0 +1,316 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Life Compass platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "ageGroup": {
+          "type": "string",
+          "description": "The age group the user identifies with (School Student, College Student, Employee, Parent, Elder)."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "The date and time the user registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ageGroup",
+        "email",
+        "registrationDate"
+      ]
+    },
+    "Reflection": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Reflection",
+      "type": "object",
+      "description": "Represents a user's self-reflection entry.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Reflection entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Reflection)"
+        },
+        "habits": {
+          "type": "string",
+          "description": "Description of the user's habits."
+        },
+        "problems": {
+          "type": "string",
+          "description": "Description of problems the user is facing."
+        },
+        "improvements": {
+          "type": "string",
+          "description": "Description of what the user wants to improve."
+        },
+        "dailyChanges": {
+          "type": "string",
+          "description": "Suggested small daily changes for improvement."
+        },
+        "weeklyGoals": {
+          "type": "string",
+          "description": "Weekly goals set by the user."
+        },
+        "motivationTips": {
+          "type": "string",
+          "description": "Personalized motivation tips."
+        },
+        "reflectionDate": {
+          "type": "string",
+          "description": "The date and time the reflection was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "habits",
+        "problems",
+        "improvements",
+        "dailyChanges",
+        "weeklyGoals",
+        "motivationTips",
+        "reflectionDate"
+      ]
+    },
+    "CareerRoadmap": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CareerRoadmap",
+      "type": "object",
+      "description": "Represents a career roadmap for a specific career path, tailored for school students.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CareerRoadmap entity."
+        },
+        "careerName": {
+          "type": "string",
+          "description": "The name of the career (e.g., Doctor, Engineer)."
+        },
+        "class8_10Subjects": {
+          "type": "string",
+          "description": "Subjects to focus on in classes 8-10."
+        },
+        "class11_12Stream": {
+          "type": "string",
+          "description": "Stream selection for classes 11-12."
+        },
+        "entranceExams": {
+          "type": "string",
+          "description": "List of relevant entrance exams."
+        },
+        "colleges": {
+          "type": "string",
+          "description": "List of recommended colleges."
+        },
+        "scholarships": {
+          "type": "string",
+          "description": "List of relevant scholarships."
+        }
+      },
+      "required": [
+        "id",
+        "careerName",
+        "class8_10Subjects",
+        "class11_12Stream",
+        "entranceExams",
+        "colleges",
+        "scholarships"
+      ]
+    },
+    "StudyPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudyPlan",
+      "type": "object",
+      "description": "Represents a study plan generated for a student.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StudyPlan entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N StudyPlan)"
+        },
+        "examDates": {
+          "type": "string",
+          "description": "Important exam dates."
+        },
+        "dailyFreeTime": {
+          "type": "string",
+          "description": "Amount of daily free time available for studying."
+        },
+        "dailyTimetable": {
+          "type": "string",
+          "description": "Generated daily timetable."
+        },
+        "weeklyRevisionPlan": {
+          "type": "string",
+          "description": "Generated weekly revision plan."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "examDates",
+        "dailyFreeTime",
+        "dailyTimetable",
+        "weeklyRevisionPlan"
+      ]
+    },
+    "AIResponse": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AIResponse",
+      "type": "object",
+      "description": "Represents the AI's response to a user's question.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AIResponse entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N AIResponse)"
+        },
+        "question": {
+          "type": "string",
+          "description": "The user's question."
+        },
+        "answer": {
+          "type": "string",
+          "description": "The AI's response."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time of the response.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "question",
+        "answer",
+        "timestamp"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection of user profiles. User documents are created upon user registration. Includes params to define a userId",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/reflections/{reflectionId}",
+        "definition": {
+          "entityName": "Reflection",
+          "schema": {
+            "$ref": "#/backend/entities/Reflection"
+          },
+          "description": "Collection of user reflections. Each document represents a reflection for a specific user. Includes params to define the userId and the reflectionId.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "reflectionId",
+              "description": "The unique identifier for the reflection."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/career_roadmaps/{careerRoadmapId}",
+        "definition": {
+          "entityName": "CareerRoadmap",
+          "schema": {
+            "$ref": "#/backend/entities/CareerRoadmap"
+          },
+          "description": "Collection of career roadmaps. Open to all users.",
+          "params": [
+            {
+              "name": "careerRoadmapId",
+              "description": "The unique identifier for the career roadmap."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/study_plans/{studyPlanId}",
+        "definition": {
+          "entityName": "StudyPlan",
+          "schema": {
+            "$ref": "#/backend/entities/StudyPlan"
+          },
+          "description": "Collection of study plans.  Each document represents a study plan for a specific user. Includes params to define the userId and the studyPlanId.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "studyPlanId",
+              "description": "The unique identifier for the study plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/ai_responses/{aiResponseId}",
+        "definition": {
+          "entityName": "AIResponse",
+          "schema": {
+            "$ref": "#/backend/entities/AIResponse"
+          },
+          "description": "Collection of AI responses.  Each document represents an AI response for a specific user. Includes params to define the userId and the aiResponseId.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "aiResponseId",
+              "description": "The unique identifier for the AI response."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to prioritize authorization independence, clarity, and scalability. It utilizes path-based ownership for user-specific data and avoids hierarchical authorization dependencies by denormalizing relevant authorization data. \n\n**Authorization Independence:** The structure enforces authorization independence by using path-based ownership (`/users/{userId}/reflections/{reflectionId}`) for private user data. There is no reliance on `get()` calls to parent documents for authorization.  CareerRoadmap data is global and accessible to all users without requiring authentication.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations by segregating data with different access requirements.  User-owned data is placed under the `/users/{userId}` path, ensuring that listing reflections, study plans, or AI responses only returns data owned by the authenticated user. The global CareerRoadmap collection allows listing without filtering based on user roles, since all documents share the same access requirements."
+  }
+}
