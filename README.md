@@ -94,9 +94,9 @@ A collaborative team focused on developing innovative, user-centric, and scalabl
 
 #### Team Members
 
-* **Vaishnavi Patro** – Frontend Development, UI Design, Project Coordination
-* **Vidhisha** – Research, Testing, Documentation
-* **Kiranmai** – Backend Integration, Firebase Services, Quality Assurance
+* **sai Vaishnavi Patro** – Frontend Development, UI Design, Project Coordination
+* **Vidhisha Saragadam** – Research, Testing, Documentation
+* **Kiranmai saragadam** – Backend Integration, Firebase Services, Quality Assurance
 
 ## Project Vision
 
